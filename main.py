@@ -84,8 +84,9 @@ except FileNotFoundError:
 # Define target columns
 target_columns = ['hazard-type', 'product-category']
 
-# Check if the expected column names exist, otherwise try to find them
-if 'title and report text' in dataset.columns:
+# Combine title and text columns into a single text column
+if 'title' in dataset.columns and 'text' in dataset.columns:
+    dataset['title and report text'] = dataset['title'] + ' ' + dataset['text']
     text_column = 'title and report text'
 else:
     # Look for columns containing 'title' or 'text'
