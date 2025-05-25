@@ -47,6 +47,7 @@ from sklearn.feature_selection import SelectKBest, VarianceThreshold, f_classif
 from sklearn.linear_model import LogisticRegression
 from sklearn.ensemble import RandomForestClassifier
 from sklearn.multioutput import MultiOutputClassifier
+import os
 
 # %% [markdown]
 # *Boosting Libraries*
@@ -67,7 +68,9 @@ except ImportError:
 # %% [code]
 print("=== Loading Training Data ===")
 try:
-    dataset = pd.read_csv("train.csv")
+    # get current directory
+    current_dir = os.path.dirname(os.path.abspath(__file__))
+    dataset = pd.read_csv(os.path.join(current_dir, "train.csv"))
     print(f"Dataset shape: {dataset.shape}")
     print(f"Columns: {list(dataset.columns)}")
 except FileNotFoundError:
@@ -296,9 +299,9 @@ class FeatureSelector(BaseEstimator, TransformerMixin):
         elif self.method == 'svd':
             self.selector = TruncatedSVD(n_components=k)
         
-        # For multi-output, use the first target
-        if y is not None and len(y.shape) > 1:
-            self.selector.fit(X, y[:, 0])
+        # For multi-output, use the first target column
+        if y is not None and isinstance(y, pd.DataFrame):
+            self.selector.fit(X, y.iloc[:, 0])
         else:
             self.selector.fit(X, y)
         return self
@@ -327,7 +330,24 @@ X_train, X_val, y_train, y_val = train_test_split(
 print(f"Training set: {X_train.shape}")
 print(f"Validation set: {X_val.shape}")
 
-# %% [code]
+# Add label encoding for target variables
+label_encoders = {}
+y_train_encoded = pd.DataFrame()
+y_val_encoded = pd.DataFrame()
+
+for col in target_columns:
+    label_encoders[col] = LabelEncoder()
+    y_train_encoded[col] = label_encoders[col].fit_transform(y_train[col])
+    y_val_encoded[col] = label_encoders[col].transform(y_val[col])
+
+# Store original labels for later use
+y_train_original = y_train.copy()
+y_val_original = y_val.copy()
+
+# Use encoded labels for training
+y_train = y_train_encoded
+y_val = y_val_encoded
+
 # Define models to test
 models = {
     'Logistic Regression': MultiOutputClassifier(
@@ -366,15 +386,28 @@ def evaluate_pipeline(pipeline, selector, model, X_train, y_train, X_val, y_val)
     # Make predictions
     y_pred = full_pipeline.predict(X_val)
     
-    # Calculate F1 scores
-    f1_hazard = f1_score(y_val['hazard-type'], y_pred[:, 0], average='macro')
-    f1_product = f1_score(y_val['product-category'], y_pred[:, 1], average='macro')
+    # Convert predictions to DataFrame if they aren't already
+    if not isinstance(y_pred, pd.DataFrame):
+        y_pred = pd.DataFrame(y_pred, columns=y_val.columns)
+    
+    # Convert predictions back to original labels for evaluation
+    y_pred_original = pd.DataFrame()
+    y_val_original = pd.DataFrame()
+    
+    for col in target_columns:
+        y_pred_original[col] = label_encoders[col].inverse_transform(y_pred[col])
+        y_val_original[col] = label_encoders[col].inverse_transform(y_val[col])
+    
+    # Calculate F1 scores using original labels
+    f1_hazard = f1_score(y_val_original['hazard-type'], y_pred_original['hazard-type'], average='macro')
+    f1_product = f1_score(y_val_original['product-category'], y_pred_original['product-category'], average='macro')
     
     results = {
         'f1_hazard': f1_hazard,
         'f1_product': f1_product,
         'f1_average': (f1_hazard + f1_product) / 2,
-        'pipeline': full_pipeline
+        'pipeline': full_pipeline,
+        'label_encoders': label_encoders  # Store encoders for later use
     }
     
     return results
@@ -432,7 +465,11 @@ print(f"Best average F1 score: {best_score:.4f}")
 # %% [code]
 # Train the best model on full training data
 print("\n=== Training Final Model ===")
-best_pipeline.fit(features, labels)
+# Encode the full training labels
+y_full_encoded = pd.DataFrame()
+for col in target_columns:
+    y_full_encoded[col] = label_encoders[col].transform(labels[col])
+best_pipeline.fit(features, y_full_encoded)
 
 # %% [markdown]
 # # **Prediction on Test Data**
@@ -450,11 +487,16 @@ try:
     print("\nMaking predictions...")
     predictions = best_pipeline.predict(test_data)
     
+    # Convert predictions back to original labels
+    predictions_original = pd.DataFrame()
+    for col in target_columns:
+        predictions_original[col] = label_encoders[col].inverse_transform(predictions[col])
+    
     # Create submission file
     submission = pd.DataFrame({
         'ID': range(len(predictions)),
-        'hazard': predictions[:, 0],
-        'product': predictions[:, 1]
+        'hazard': predictions_original['hazard-type'],
+        'product': predictions_original['product-category']
     })
     
     # Save submission
