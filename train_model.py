@@ -227,7 +227,7 @@ def group_rare_categories(series, threshold=0.01):
 
 # %% [code]
 # Pipeline 1: Basic preprocessing with TF-IDF for text
-pipeline1 = ColumnTransformer([
+""" pipeline1 = ColumnTransformer([
     ('num', Pipeline([
         ('imputer', SimpleImputer(strategy='median')),
         ('scaler', StandardScaler())
@@ -238,7 +238,7 @@ pipeline1 = ColumnTransformer([
     ]), cat_list),
     ('text', TfidfVectorizer(max_features=1000, ngram_range=(1, 2), stop_words='english'), text_column)
 ])
-
+ """
 # %% [code]
 # Pipeline 2: With robust scaling and higher TF-IDF features
 pipeline2 = ColumnTransformer([
@@ -255,7 +255,7 @@ pipeline2 = ColumnTransformer([
 
 # %% [code]
 # Pipeline 3: With MinMax scaling and KNN imputation
-pipeline3 = ColumnTransformer([
+""" pipeline3 = ColumnTransformer([
     ('num', Pipeline([
         ('imputer', KNNImputer(n_neighbors=5)),
         ('scaler', MinMaxScaler())
@@ -266,13 +266,13 @@ pipeline3 = ColumnTransformer([
     ]), cat_list),
     ('text', TfidfVectorizer(max_features=1500, ngram_range=(1, 2), min_df=2, max_df=0.95), text_column)
 ])
-
+ """
 # %% [code]
 # Store all pipelines
 pipelines = {
-    'Pipeline1': pipeline1,
+    #'Pipeline1': pipeline1,
     'Pipeline2': pipeline2,
-    'Pipeline3': pipeline3
+    #'Pipeline3': pipeline3
 }
 
 # %% [markdown]
@@ -313,8 +313,8 @@ class FeatureSelector(BaseEstimator, TransformerMixin):
 # Create different selectors
 selectors = {
     'kbest': FeatureSelector(method='kbest', k=1000),
-    'variance': FeatureSelector(method='variance'),
-    'svd': FeatureSelector(method='svd', k=500)
+    #'variance': FeatureSelector(method='variance'),
+    #'svd': FeatureSelector(method='svd', k=500)
 }
 
 # %% [markdown]
@@ -325,7 +325,7 @@ selectors = {
 # %% [code]
 # Split data
 X_train, X_val, y_train, y_val = train_test_split(
-    features, labels, test_size=0.2, random_state=42, stratify=labels['hazard-type']
+    features, labels, test_size=0.2, random_state=42, stratify=labels['hazard-type','product-category']
 )
 print(f"Training set: {X_train.shape}")
 print(f"Validation set: {X_val.shape}")
@@ -350,14 +350,14 @@ y_val = y_val_encoded
 
 # Define models to test
 models = {
-    'Logistic Regression': MultiOutputClassifier(
+    """ 'Logistic Regression': MultiOutputClassifier(
         LogisticRegression(max_iter=1000, random_state=42),
         n_jobs=-1
     ),
     'Random Forest': MultiOutputClassifier(
         RandomForestClassifier(n_estimators=100, random_state=42, n_jobs=-1),
         n_jobs=-1
-    )
+    ) """
 }
 
 if XGB_AVAILABLE:
