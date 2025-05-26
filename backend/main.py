@@ -5,6 +5,7 @@ from typing import Dict
 import os
 import joblib
 import pandas as pd
+from feature_selector import FeatureSelector
 
 app = FastAPI(title="Incident Report Prediction API")
 
@@ -17,25 +18,51 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# Load the trained model and label encoders
-current_dir = os.path.dirname(os.path.abspath(__file__))
-parent_dir = os.path.dirname(current_dir)
-model_path = os.path.join(parent_dir, "best_pipeline.joblib")
-label_encoders_path = os.path.join(parent_dir, "label_encoders.joblib")
+# Initialize global variables for model and encoders
+pipeline = None
+label_encoders = None
 
-try:
-    pipeline = joblib.load(model_path)
-    label_encoders = joblib.load(label_encoders_path)
-    print("Model and label encoders loaded successfully!")
-except Exception as e:
-    print(f"Error loading model: {str(e)}")
-    pipeline = None
-    label_encoders = None
+def load_model():
+    global pipeline, label_encoders
+    try:
+        # Try to load from the same directory as main.py
+        current_dir = os.path.dirname(os.path.abspath(__file__))
+        model_path = os.path.join(current_dir, "best_pipeline.joblib")
+        encoders_path = os.path.join(current_dir, "label_encoders.joblib")
+        
+        # If not found in current directory, try parent directory
+        if not (os.path.exists(model_path) and os.path.exists(encoders_path)):
+            parent_dir = os.path.dirname(current_dir)
+            model_path = os.path.join(parent_dir, "best_pipeline.joblib")
+            encoders_path = os.path.join(parent_dir, "label_encoders.joblib")
+        
+        if not (os.path.exists(model_path) and os.path.exists(encoders_path)):
+            raise FileNotFoundError(
+                f"Model files not found in either {current_dir} or {parent_dir}. "
+                "Please ensure 'best_pipeline.joblib' and 'label_encoders.joblib' exist."
+            )
+        
+        pipeline = joblib.load(model_path)
+        label_encoders = joblib.load(encoders_path)
+        print("Model and label encoders loaded successfully!")
+        return True
+    except Exception as e:
+        print(f"Error loading model: {str(e)}")
+        return False
+
+# Load model on startup
+if not load_model():
+    print("Warning: Model not loaded properly. The API will return errors until the model is properly loaded.")
 
 @app.post("/predict")
 async def predict_incident(incident: IncidentReport) -> Dict[str, str]:
+    # Check if model is loaded
     if pipeline is None or label_encoders is None:
-        raise HTTPException(status_code=500, detail="Model not loaded properly")
+        if not load_model():  # Try to load again
+            raise HTTPException(
+                status_code=500,
+                detail="Model not loaded properly. Please ensure model files exist and are accessible."
+            )
     
     try:
         # Create a DataFrame with the input data
@@ -55,7 +82,10 @@ async def predict_incident(incident: IncidentReport) -> Dict[str, str]:
             "predicted_product_category": product_category
         }
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Error during prediction process: {str(e)}")
+        raise HTTPException(
+            status_code=500,
+            detail=f"Error during prediction process: {str(e)}"
+        )
 
 if __name__ == "__main__":
     import uvicorn
