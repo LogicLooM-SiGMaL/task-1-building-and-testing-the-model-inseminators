@@ -325,7 +325,7 @@ selectors = {
 # %% [code]
 # Split data
 X_train, X_val, y_train, y_val = train_test_split(
-    features, labels, test_size=0.2, random_state=42, stratify=labels['hazard-type','product-category']
+    features, labels, test_size=0.2, random_state=42, stratify=labels['hazard-type']
 )
 print(f"Training set: {X_train.shape}")
 print(f"Validation set: {X_val.shape}")
