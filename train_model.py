@@ -419,6 +419,7 @@ def evaluate_pipeline(pipeline, selector, model, X_train, y_train, X_val, y_val)
 # Store results
 results = {}
 best_score = 0
+# best_pipeline = None
 best_pipeline = None
 best_combination = None
 
@@ -480,9 +481,9 @@ best_pipeline.fit(features, y_full_encoded)
 # Load test data
 print("\n=== Loading Test Data ===")
 try:
-    test_data = pd.read_csv("test.csv")
-    print(f"Test data shape: {test_data.shape}")
-    
+    # get current directory
+    current_dir = os.path.dirname(os.path.abspath(__file__))
+    test_data = pd.read_csv(os.path.join(current_dir, "test.csv"))
     # Make predictions
     print("\nMaking predictions...")
     predictions = best_pipeline.predict(test_data)
