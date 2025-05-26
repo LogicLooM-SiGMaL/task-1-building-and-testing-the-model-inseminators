@@ -48,6 +48,7 @@ from sklearn.linear_model import LogisticRegression
 from sklearn.ensemble import RandomForestClassifier
 from sklearn.multioutput import MultiOutputClassifier
 import os
+import joblib
 
 # %% [markdown]
 # *Boosting Libraries*
@@ -470,6 +471,12 @@ y_full_encoded = pd.DataFrame()
 for col in target_columns:
     y_full_encoded[col] = label_encoders[col].transform(labels[col])
 best_pipeline.fit(features, y_full_encoded)
+
+# Save the trained model and label encoders
+print("\n=== Saving Model and Label Encoders ===")
+joblib.dump(best_pipeline, "best_pipeline.joblib")
+joblib.dump(label_encoders, "label_encoders.joblib")
+print("Model and label encoders saved successfully!")
 
 # %% [markdown]
 # # **Prediction on Test Data**

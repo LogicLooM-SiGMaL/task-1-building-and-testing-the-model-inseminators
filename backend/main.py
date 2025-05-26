@@ -2,6 +2,9 @@ from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from models import IncidentReport
 from typing import Dict
+import os
+import joblib
+import pandas as pd
 
 app = FastAPI(title="Incident Report Prediction API")
 
@@ -14,48 +17,45 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-def predict_hazard_type(description: str) -> str:
-    description = description.lower()
-    if any(word in description for word in ["fire", "smoke"]):
-        return "Fire"
-    elif any(word in description for word in ["leak", "spill"]) and "chemical" in description:
-        return "Chemical Spill"
-    elif any(word in description for word in ["structure", "collapse", "crack"]):
-        return "Structural Damage"
-    elif any(word in description for word in ["injury", "medical", "ambulance"]):
-        return "Medical Emergency"
-    elif any(word in description for word in ["unauthorized", "breach", "security"]):
-        return "Security Breach"
-    return "Other"
+# Load the trained model and label encoders
+current_dir = os.path.dirname(os.path.abspath(__file__))
+parent_dir = os.path.dirname(current_dir)
+model_path = os.path.join(parent_dir, "best_pipeline.joblib")
+label_encoders_path = os.path.join(parent_dir, "label_encoders.joblib")
 
-def predict_product_category(description: str) -> str:
-    description = description.lower()
-    if any(word in description for word in ["machine", "equipment", "tool"]):
-        return "Machinery"
-    elif any(word in description for word in ["building", "concrete", "steel", "window"]):
-        return "Building Materials"
-    elif any(word in description for word in ["chemical", "solvent", "acid"]):
-        return "Chemicals"
-    elif any(word in description for word in ["server", "computer", "electronic", "device"]):
-        return "Electronics"
-    elif any(word in description for word in ["vehicle", "car", "truck", "forklift"]):
-        return "Vehicles"
-    elif any(word in description for word in ["desk", "chair", "stationery"]):
-        return "Office Supplies"
-    return "N/A"
+try:
+    pipeline = joblib.load(model_path)
+    label_encoders = joblib.load(label_encoders_path)
+    print("Model and label encoders loaded successfully!")
+except Exception as e:
+    print(f"Error loading model: {str(e)}")
+    pipeline = None
+    label_encoders = None
 
 @app.post("/predict")
 async def predict_incident(incident: IncidentReport) -> Dict[str, str]:
+    if pipeline is None or label_encoders is None:
+        raise HTTPException(status_code=500, detail="Model not loaded properly")
+    
     try:
-        predicted_hazard_type = predict_hazard_type(incident.incident_description)
-        predicted_product_category = predict_product_category(incident.incident_description)
+        # Create a DataFrame with the input data
+        input_data = pd.DataFrame({
+            'title and report text': [incident.incident_description]
+        })
+        
+        # Make prediction using the pipeline
+        predictions = pipeline.predict(input_data)
+        
+        # Convert predictions back to original labels
+        hazard_type = label_encoders['hazard-type'].inverse_transform(predictions[:, 0])[0]
+        product_category = label_encoders['product-category'].inverse_transform(predictions[:, 1])[0]
         
         return {
-            "predicted_hazard_type": predicted_hazard_type,
-            "predicted_product_category": predicted_product_category
+            "predicted_hazard_type": hazard_type,
+            "predicted_product_category": product_category
         }
     except Exception as e:
-        raise HTTPException(status_code=500, detail="Error during prediction process")
+        raise HTTPException(status_code=500, detail=f"Error during prediction process: {str(e)}")
 
 if __name__ == "__main__":
     import uvicorn
