@@ -350,14 +350,14 @@ y_val = y_val_encoded
 
 # Define models to test
 models = {
-     """ 'Logistic Regression': MultiOutputClassifier(
-        LogisticRegression(max_iter=1000, random_state=42),
-        n_jobs=-1
-    ),
-    'Random Forest': MultiOutputClassifier(
-        RandomForestClassifier(n_estimators=100, random_state=42, n_jobs=-1),
-        n_jobs=-1
-    ), """
+     # 'Logistic Regression': MultiOutputClassifier(
+     #   LogisticRegression(max_iter=1000, random_state=42),
+     #   n_jobs=-1
+    # ),
+    #'Random Forest': MultiOutputClassifier(
+    #   RandomForestClassifier(n_estimators=100, random_state=42, n_jobs=-1),
+    #   n_jobs=-1
+    # ),
     'XGBoost': MultiOutputClassifier(
         XGBClassifier(n_estimators=100, random_state=42, n_jobs=-1),
         n_jobs=-1
