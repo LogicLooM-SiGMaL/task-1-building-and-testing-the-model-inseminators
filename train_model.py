@@ -484,6 +484,11 @@ try:
     # get current directory
     current_dir = os.path.dirname(os.path.abspath(__file__))
     test_data = pd.read_csv(os.path.join(current_dir, "test.csv"))
+    
+    # Combine title and text columns for test data, matching training data preprocessing
+    if 'title' in test_data.columns and 'text' in test_data.columns:
+        test_data['title and report text'] = test_data['title'] + ' ' + test_data['text']
+    
     # Make predictions
     print("\nMaking predictions...")
     predictions = best_pipeline.predict(test_data)
