@@ -492,10 +492,13 @@ try:
     print("\nMaking predictions...")
     predictions = best_pipeline.predict(test_data)
     
+    # Convert predictions to DataFrame with proper column names
+    predictions_df = pd.DataFrame(predictions, columns=target_columns)
+    
     # Convert predictions back to original labels
     predictions_original = pd.DataFrame()
     for col in target_columns:
-        predictions_original[col] = label_encoders[col].inverse_transform(predictions[col])
+        predictions_original[col] = label_encoders[col].inverse_transform(predictions_df[col])
     
     # Create submission file
     submission = pd.DataFrame({
