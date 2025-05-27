@@ -377,6 +377,32 @@ models = {
     )
 }
 
+# Define LightGBM specific parameters
+lgb_params = {
+    'boosting_type': 'gbdt',
+    'objective': 'multiclass',
+    'metric': 'multi_logloss',
+    'num_leaves': 31,
+    'learning_rate': 0.05,
+    'feature_fraction': 0.9,
+    'bagging_fraction': 0.8,
+    'bagging_freq': 5,
+    'verbose': -1,
+    'max_depth': -1,
+    'min_child_samples': 20,
+    'n_estimators': 100,
+    'random_state': 42,
+    'n_jobs': -1
+}
+
+# Create LightGBM model with optimized parameters
+lgb_model = MultiOutputClassifier(
+    lgb.LGBMClassifier(**lgb_params),
+    n_jobs=-1
+)
+
+# Add the optimized LightGBM model to the models dictionary
+models['LightGBM_Optimized'] = lgb_model
 
 # %% [markdown]
 # **Pipeline Evaluation Function**
