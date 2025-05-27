@@ -49,6 +49,8 @@ from sklearn.ensemble import RandomForestClassifier
 from sklearn.multioutput import MultiOutputClassifier
 import os
 import joblib
+import lightgbm as lgb
+
 
 # %% [markdown]
 # *Boosting Libraries*
@@ -60,6 +62,12 @@ try:
 except ImportError:
     XGB_AVAILABLE = False
     print("XGBoost not available. Install with: pip install xgboost")
+
+# %% [markdown]
+# *LightGBM Libraries*
+
+# %% [code]
+
 
 # %% [markdown]
 # # **Data Loading**
@@ -313,8 +321,8 @@ class FeatureSelector(BaseEstimator, TransformerMixin):
 # %% [code]
 # Create different selectors
 selectors = {
-    'kbest': FeatureSelector(method='kbest', k=1000),
-    #'variance': FeatureSelector(method='variance'),
+    'kbest': FeatureSelector(method='kbest', k=1000)
+    #variance': FeatureSelector(method='variance'),
     #'svd': FeatureSelector(method='svd', k=500)
 }
 
@@ -355,13 +363,17 @@ models = {
      #   LogisticRegression(max_iter=1000, random_state=42),
      #   n_jobs=-1
     # ),
-    #'Random Forest': MultiOutputClassifier(
+    # 'Random Forest': MultiOutputClassifier(
     #   RandomForestClassifier(n_estimators=100, random_state=42, n_jobs=-1),
     #   n_jobs=-1
     # ),
-    'XGBoost': MultiOutputClassifier(
-        XGBClassifier(n_estimators=100, random_state=42, n_jobs=-1),
-        n_jobs=-1
+    # 'XGBoost': MultiOutputClassifier(
+    #    XGBClassifier(n_estimators=100, random_state=42, n_jobs=-1),
+    #    n_jobs=-1
+    # ),
+    'LightGBM': MultiOutputClassifier(
+       lgb.LGBMClassifier(n_estimators=100, random_state=42, n_jobs=-1),
+       n_jobs=-1
     )
 }
 
