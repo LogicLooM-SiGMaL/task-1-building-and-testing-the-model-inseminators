@@ -367,12 +367,16 @@ models = {
     #   RandomForestClassifier(n_estimators=100, random_state=42, n_jobs=-1),
     #   n_jobs=-1
     # ),
-    # 'XGBoost': MultiOutputClassifier(
-    #    XGBClassifier(n_estimators=100, random_state=42, n_jobs=-1),
-    #    n_jobs=-1
-    # ),
+    'XGBoost': MultiOutputClassifier(
+       XGBClassifier(n_estimators=100, random_state=42, n_jobs=-1),
+       n_jobs=-1
+    ),
     'LightGBM': MultiOutputClassifier(
        lgb.LGBMClassifier(n_estimators=100, random_state=42, n_jobs=-1),
+       n_jobs=-1
+    ),
+    'Random Forest': MultiOutputClassifier(
+       RandomForestClassifier(n_estimators=100, random_state=42, n_jobs=-1),
        n_jobs=-1
     )
 }
@@ -403,6 +407,85 @@ lgb_model = MultiOutputClassifier(
 
 # Add the optimized LightGBM model to the models dictionary
 models['LightGBM_Optimized'] = lgb_model
+
+# %% [markdown]
+# **Ensemble Models Configuration**
+
+from sklearn.ensemble import VotingClassifier, StackingClassifier
+from sklearn.linear_model import LogisticRegression
+
+# Create base models for ensembling
+base_models = {
+    'rf': RandomForestClassifier(n_estimators=100, random_state=42, n_jobs=-1),
+    'lgb': lgb.LGBMClassifier(**lgb_params),
+    'xgb': XGBClassifier(n_estimators=100, random_state=42, n_jobs=-1) if XGB_AVAILABLE else None
+}
+
+# Remove None values if XGBoost is not available
+base_models = {k: v for k, v in base_models.items() if v is not None}
+
+# Create Voting Classifier
+voting_clf = VotingClassifier(
+    estimators=[(name, model) for name, model in base_models.items()],
+    voting='soft',
+    n_jobs=-1
+)
+
+# Create multi-output voting classifier
+models['Voting_Ensemble'] = MultiOutputClassifier(voting_clf, n_jobs=-1)
+
+# Create Stacking Classifier
+stacking_clf = StackingClassifier(
+    estimators=[(name, model) for name, model in base_models.items()],
+    final_estimator=LogisticRegression(max_iter=1000),
+    cv=5,
+    n_jobs=-1
+)
+
+# Create multi-output stacking classifier
+models['Stacking_Ensemble'] = MultiOutputClassifier(stacking_clf, n_jobs=-1)
+
+# Create Weighted Ensemble class for custom weighted averaging
+class WeightedEnsemble:
+    def __init__(self, models, weights=None):
+        self.models = models
+        self.weights = weights if weights is not None else [1/len(models)] * len(models)
+    
+    def fit(self, X, y):
+        for model in self.models:
+            model.fit(X, y)
+        return self
+    
+    def predict_proba(self, X):
+        predictions = [model.predict_proba(X) for model in self.models]
+        weighted_preds = np.zeros_like(predictions[0])
+        for pred, weight in zip(predictions, self.weights):
+            weighted_preds += weight * pred
+        return weighted_preds
+    
+    def predict(self, X):
+        probas = self.predict_proba(X)
+        return np.argmax(probas, axis=1)
+
+# Create weighted ensemble with optimized weights
+weighted_base_models = [
+    base_models['rf'],
+    base_models['lgb']
+]
+
+if 'xgb' in base_models:
+    weighted_base_models.append(base_models['xgb'])
+    weights = [0.3, 0.4, 0.3]  # RF, LGB, XGB
+else:
+    weights = [0.4, 0.6]  # RF, LGB
+
+weighted_ensemble = WeightedEnsemble(
+    models=weighted_base_models,
+    weights=weights
+)
+
+# Add weighted ensemble to models dictionary
+models['Weighted_Ensemble'] = MultiOutputClassifier(weighted_ensemble, n_jobs=-1)
 
 # %% [markdown]
 # **Pipeline Evaluation Function**
