@@ -357,29 +357,6 @@ y_val_original = y_val.copy()
 y_train = y_train_encoded
 y_val = y_val_encoded
 
-# Define models to test
-models = {
-     # 'Logistic Regression': MultiOutputClassifier(
-     #   LogisticRegression(max_iter=1000, random_state=42),
-     #   n_jobs=-1
-    # ),
-    # 'Random Forest': MultiOutputClassifier(
-    #   RandomForestClassifier(n_estimators=100, random_state=42, n_jobs=-1),
-    #   n_jobs=-1
-    # ),
-    'XGBoost': MultiOutputClassifier(
-       XGBClassifier(n_estimators=100, random_state=42, n_jobs=-1),
-       n_jobs=-1
-    ),
-    'LightGBM': MultiOutputClassifier(
-       lgb.LGBMClassifier(n_estimators=100, random_state=42, n_jobs=-1),
-       n_jobs=-1
-    ),
-    'Random Forest': MultiOutputClassifier(
-       RandomForestClassifier(n_estimators=100, random_state=42, n_jobs=-1),
-       n_jobs=-1
-    )
-}
 
 # Define LightGBM specific parameters
 lgb_params = {
@@ -406,7 +383,7 @@ lgb_model = MultiOutputClassifier(
 )
 
 # Add the optimized LightGBM model to the models dictionary
-models['LightGBM_Optimized'] = lgb_model
+'LightGBM_Optimized' = lgb_model
 
 # %% [markdown]
 # **Ensemble Models Configuration**
@@ -432,7 +409,7 @@ voting_clf = VotingClassifier(
 )
 
 # Create multi-output voting classifier
-models['Voting_Ensemble'] = MultiOutputClassifier(voting_clf, n_jobs=-1)
+'Voting_Ensemble' = MultiOutputClassifier(voting_clf, n_jobs=-1)
 
 # Create Stacking Classifier
 stacking_clf = StackingClassifier(
@@ -443,20 +420,39 @@ stacking_clf = StackingClassifier(
 )
 
 # Create multi-output stacking classifier
-models['Stacking_Ensemble'] = MultiOutputClassifier(stacking_clf, n_jobs=-1)
+'Stacking_Ensemble' = MultiOutputClassifier(stacking_clf, n_jobs=-1)
 
 # Create Weighted Ensemble class for custom weighted averaging
-class WeightedEnsemble:
-    def __init__(self, models, weights=None):
+class WeightedEnsemble(BaseEstimator):
+    def __init__(self, models=None, weights=None):
         self.models = models
-        self.weights = weights if weights is not None else [1/len(models)] * len(models)
+        self.weights = weights
+    
+    def get_params(self, deep=True):
+        return {
+            'models': self.models,
+            'weights': self.weights
+        }
+    
+    def set_params(self, **parameters):
+        for parameter, value in parameters.items():
+            setattr(self, parameter, value)
+        return self
     
     def fit(self, X, y):
+        if self.models is None:
+            raise ValueError("Models not initialized")
+        if self.weights is None:
+            self.weights = [1/len(self.models)] * len(self.models)
+        
         for model in self.models:
             model.fit(X, y)
         return self
     
     def predict_proba(self, X):
+        if self.models is None:
+            raise ValueError("Models not initialized")
+        
         predictions = [model.predict_proba(X) for model in self.models]
         weighted_preds = np.zeros_like(predictions[0])
         for pred, weight in zip(predictions, self.weights):
@@ -485,8 +481,18 @@ weighted_ensemble = WeightedEnsemble(
 )
 
 # Add weighted ensemble to models dictionary
-models['Weighted_Ensemble'] = MultiOutputClassifier(weighted_ensemble, n_jobs=-1)
+'Weighted_Ensemble' = MultiOutputClassifier(weighted_ensemble, n_jobs=-1)
 
+# Define models to test
+models = {
+    'LightGBM_Optimized': MultiOutputClassifier(
+        lgb.LGBMClassifier(**lgb_params),
+        n_jobs=-1
+    ),
+    'Voting_Ensemble': MultiOutputClassifier(voting_clf, n_jobs=-1),
+    'Stacking_Ensemble': MultiOutputClassifier(stacking_clf, n_jobs=-1),
+    'Weighted_Ensemble': MultiOutputClassifier(weighted_ensemble, n_jobs=-1)
+}
 # %% [markdown]
 # **Pipeline Evaluation Function**
 
