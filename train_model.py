@@ -509,7 +509,7 @@ try:
     
     # Create submission file
     submission = pd.DataFrame({
-        'ID': range(len(predictions)),
+        'ID': test_data['ID'],
         'hazard': predictions_original['hazard-type'],
     })
     
