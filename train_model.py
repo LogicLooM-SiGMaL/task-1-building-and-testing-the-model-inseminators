@@ -511,11 +511,11 @@ try:
     submission = pd.DataFrame({
         'ID': range(len(predictions)),
         'hazard': predictions_original['hazard-type'],
-        'product': predictions_original['product-category']
     })
     
     # Save submission
-    submission.to_csv('test_run.csv', index=False)
+    current_dir = os.path.dirname(os.path.abspath(__file__))
+    submission.to_csv(os.path.join(current_dir, 'test_run.csv'), index=False)
     print(f"\nPredictions saved to 'test_run.csv'")
     print(f"Submission shape: {submission.shape}")
     print("\nFirst 10 predictions:")
