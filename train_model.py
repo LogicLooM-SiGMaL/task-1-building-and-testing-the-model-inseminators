@@ -383,7 +383,7 @@ lgb_model = MultiOutputClassifier(
 )
 
 # Add the optimized LightGBM model to the models dictionary
-'LightGBM_Optimized' = lgb_model
+# 'LightGBM_Optimized' = lgb_model
 
 # %% [markdown]
 # **Ensemble Models Configuration**
@@ -485,10 +485,6 @@ weighted_ensemble = WeightedEnsemble(
 
 # Define models to test
 models = {
-    'LightGBM_Optimized': MultiOutputClassifier(
-        lgb.LGBMClassifier(**lgb_params),
-        n_jobs=-1
-    ),
     'Voting_Ensemble': MultiOutputClassifier(voting_clf, n_jobs=-1),
     'Stacking_Ensemble': MultiOutputClassifier(stacking_clf, n_jobs=-1),
     'Weighted_Ensemble': MultiOutputClassifier(weighted_ensemble, n_jobs=-1)
