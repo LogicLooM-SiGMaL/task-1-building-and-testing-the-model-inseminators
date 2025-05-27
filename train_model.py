@@ -427,6 +427,7 @@ class WeightedEnsemble(BaseEstimator):
     def __init__(self, models=None, weights=None):
         self.models = models
         self.weights = weights
+        self.classes_ = None
     
     def get_params(self, deep=True):
         return {
@@ -445,6 +446,10 @@ class WeightedEnsemble(BaseEstimator):
         if self.weights is None:
             self.weights = [1/len(self.models)] * len(self.models)
         
+        # Store unique classes from the training data
+        self.classes_ = np.unique(y)
+        
+        # Fit each model
         for model in self.models:
             model.fit(X, y)
         return self
@@ -481,13 +486,10 @@ weighted_ensemble = WeightedEnsemble(
 )
 
 # Add weighted ensemble to models dictionary
-Weighted_Ensemble = MultiOutputClassifier(weighted_ensemble, n_jobs=-1)
-
-# Define models to test
 models = {
-    Voting_Ensemble: MultiOutputClassifier(voting_clf, n_jobs=-1),
-    Stacking_Ensemble: MultiOutputClassifier(stacking_clf, n_jobs=-1),
-    Weighted_Ensemble: MultiOutputClassifier(weighted_ensemble, n_jobs=-1)
+    'Voting': Voting_Ensemble,
+    'Stacking': Stacking_Ensemble,
+    'Weighted': MultiOutputClassifier(weighted_ensemble, n_jobs=-1)
 }
 # %% [markdown]
 # **Pipeline Evaluation Function**
