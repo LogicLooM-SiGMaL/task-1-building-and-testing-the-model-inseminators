@@ -409,7 +409,7 @@ voting_clf = VotingClassifier(
 )
 
 # Create multi-output voting classifier
-'Voting_Ensemble' = MultiOutputClassifier(voting_clf, n_jobs=-1)
+Voting_Ensemble = MultiOutputClassifier(voting_clf, n_jobs=-1)
 
 # Create Stacking Classifier
 stacking_clf = StackingClassifier(
@@ -420,7 +420,7 @@ stacking_clf = StackingClassifier(
 )
 
 # Create multi-output stacking classifier
-'Stacking_Ensemble' = MultiOutputClassifier(stacking_clf, n_jobs=-1)
+Stacking_Ensemble = MultiOutputClassifier(stacking_clf, n_jobs=-1)
 
 # Create Weighted Ensemble class for custom weighted averaging
 class WeightedEnsemble(BaseEstimator):
@@ -481,13 +481,13 @@ weighted_ensemble = WeightedEnsemble(
 )
 
 # Add weighted ensemble to models dictionary
-'Weighted_Ensemble' = MultiOutputClassifier(weighted_ensemble, n_jobs=-1)
+Weighted_Ensemble = MultiOutputClassifier(weighted_ensemble, n_jobs=-1)
 
 # Define models to test
 models = {
-    'Voting_Ensemble': MultiOutputClassifier(voting_clf, n_jobs=-1),
-    'Stacking_Ensemble': MultiOutputClassifier(stacking_clf, n_jobs=-1),
-    'Weighted_Ensemble': MultiOutputClassifier(weighted_ensemble, n_jobs=-1)
+    Voting_Ensemble: MultiOutputClassifier(voting_clf, n_jobs=-1),
+    Stacking_Ensemble: MultiOutputClassifier(stacking_clf, n_jobs=-1),
+    Weighted_Ensemble: MultiOutputClassifier(weighted_ensemble, n_jobs=-1)
 }
 # %% [markdown]
 # **Pipeline Evaluation Function**
@@ -597,9 +597,9 @@ best_pipeline.fit(features, y_full_encoded)
 
 # Save the trained model and label encoders
 print("\n=== Saving Model and Label Encoders ===")
-joblib.dump(best_pipeline, "best_pipeline.joblib")
-joblib.dump(label_encoders, "label_encoders.joblib")
-print("Model and label encoders saved successfully!")
+# joblib.dump(best_pipeline, "best_pipeline.joblib")
+# joblib.dump(label_encoders, "label_encoders.joblib")
+# print("Model and label encoders saved successfully!")
 
 # %% [markdown]
 # # **Prediction on Test Data**
