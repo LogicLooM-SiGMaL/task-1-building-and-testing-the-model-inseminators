@@ -652,12 +652,7 @@ except FileNotFoundError:
 # 
 # ---
 
-# %% [code]
-# Feature importance analysis (if using Random Forest)
-if 'Random Forest' in best_combination:
-    print("\n=== Feature Importance Analysis ===")
-    # This would require additional code to extract feature names after preprocessing
-    # For now, we'll skip this section
+
 
 # %% [markdown]
 # # **Summary**
