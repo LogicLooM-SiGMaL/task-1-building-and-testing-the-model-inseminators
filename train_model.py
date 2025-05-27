@@ -487,9 +487,9 @@ weighted_ensemble = WeightedEnsemble(
 
 # Add weighted ensemble to models dictionary
 models = {
-    'Voting': Voting_Ensemble,
+    #'Voting': Voting_Ensemble,
     'Stacking': Stacking_Ensemble,
-    'Weighted': MultiOutputClassifier(weighted_ensemble, n_jobs=-1)
+    #'Weighted': MultiOutputClassifier(weighted_ensemble, n_jobs=-1)
 }
 # %% [markdown]
 # **Pipeline Evaluation Function**
